@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktiv Web Shahmat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e24;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+            letter-spacing: 1px;
+        }
+
+        .status-box {
+            background-color: #2b2d42;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border: 1px solid #4a4e69;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 70px);
+            grid-template-rows: repeat(8, 70px);
+            border: 6px solid #2b2d42;
+            border-radius: 4px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+            user-select: none;
+        }
+
+        .square {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .square.white {
+            background-color: #eeeed2;
+        }
+
+        .square.black {
+            background-color: #769656;
+        }
+
+        .piece {
+            font-size: 48px;
+            cursor: grab;
+            line-height: 1;
+            transition: transform 0.1s ease;
+        }
+
+        .piece:active {
+            cursor: grabbing;
+            transform: scale(1.15);
+        }
+
+        /* Oq figuralarga yengil soya va qora figuralarga mos rang berish */
+        .piece-white {
+            color: #ffffff;
+            text-shadow: 0 0 3px #000, 0 0 1px #000;
+        }
+
+        .piece-black {
+            color: #000000;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Web Shahmat</h1>
+    <div class="status-box" id="status">Yurish navbati: Oqlar</div>
+    <div id="board" class="board"></div>
+
+    <script>
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+
+        let turn = 'white';
+        let draggedPiece = null;
+
+        // Taxta boshlang'ich holati (Unicode)
+        const boardState = [
+            ['♜', '♞', '♝', '♛', '♚', '♝', '♞', '♜'],
+            ['♟', '♟', '♟', '♟', '♟', '♟', '♟', '♟'],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''],
+            ['♙', '♙', '♙', '♙', '♙', '♙', '♙', '♙'],
+            ['♖', '♘', '♗', '♕', '♔', '♗', '♘', '♖']
+        ];
+
+        function isWhitePiece(pieceSymbol) {
+            return '♙♖♘♗♕♔'.includes(pieceSymbol);
+        }
+
+        function createBoard() {
+            boardElement.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const square = document.createElement('div');
+                    square.classList.add('square');
+                    square.classList.add((r + c) % 2 === 0 ? 'white' : 'black');
+                    square.dataset.row = r;
+                    square.dataset.col = c;
+
+                    const pieceSymbol = boardState[r][c];
+                    if (pieceSymbol) {
+                        const piece = document.createElement('div');
+                        piece.classList.add('piece');
+                        piece.innerText = pieceSymbol;
+                        piece.draggable = true;
+
+                        if (isWhitePiece(pieceSymbol)) {
+                            piece.classList.add('piece-white');
+                            piece.dataset.color = 'white';
+                        } else {
+                            piece.classList.add('piece-black');
+                            piece.dataset.color = 'black';
+                        }
+
+                        piece.addEventListener('dragstart', handleDragStart);
+                        square.appendChild(piece);
+                    }
+
+                    square.addEventListener('dragover', handleDragOver);
+                    square.addEventListener('drop', handleDrop);
+
+                    boardElement.appendChild(square);
+                }
+            }
+        }
+
+        function handleDragStart(e) {
+            const pieceColor = e.target.dataset.color;
+            
+            // Faqat navbati kelgan tomon figurani sura oladi
+            if (pieceColor !== turn) {
+                e.preventDefault();
+                return;
+            }
+            draggedPiece = e.target;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            let targetSquare = e.target;
+
+            // Agar figura ustiga tashlansa, shu figurani o'z ichiga olgan katakni olamiz
+            if (targetSquare.classList.contains('piece')) {
+                targetSquare = targetSquare.parentElement;
+            }
+
+            const targetPiece = targetSquare.querySelector('.piece');
+
+            // O'zining figurasini urishga yo'l qo'ymaslik
+            if (targetPiece && targetPiece.dataset.color === turn) {
+                return;
+            }
+
+            // Dushmanning figurasini urib tushirish
+            if (targetPiece) {
+                targetSquare.removeChild(targetPiece);
+            }
+
+            // Figurani yangi o'rniga ko'chirish
+            targetSquare.appendChild(draggedPiece);
+
+            // Navbatni almashtirish
+            turn = turn === 'white' ? 'black' : 'white';
+            statusElement.innerText = `Yurish navbati: ${turn === 'white' ? 'Oqlar' : 'Qoralar'}`;
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
